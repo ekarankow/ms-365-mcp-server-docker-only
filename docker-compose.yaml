@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  ms365-mcp-server:
+    image: ms365-mcp-server:latest
+    container_name: ms365-mcp-server
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${MCP_PORT:-8080}:${MCP_PORT:-8080}"  # Expose MCP HTTP port
+    environment:
+      # --- MCP Host / Port ---
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "${MCP_PORT:-8080}"
+
+      # --- OAuth / Microsoft 365 Work Account ---
+      MS365_MCP_CLIENT_ID: "${MS365_MCP_CLIENT_ID}"       # Azure AD app client ID
+      MS365_MCP_CLIENT_SECRET: "${MS365_MCP_CLIENT_SECRET}"  # Azure AD app secret
+      MS365_MCP_TENANT_ID: "${MS365_MCP_TENANT_ID:-common}"  # Tenant ID or "common"
+      # Optional: static token (BYOT mode)
+      # MS365_MCP_OAUTH_TOKEN: ""
+
+      # --- MCP Behavior ---
+      READ_ONLY: "false"
+      ENABLED_TOOLS: ""          # regex for allowed tools, e.g., "mail|calendar"
+      MS365_MCP_OUTPUT_FORMAT: "json"  # or "toon"
+      LOG_LEVEL: "info"
+      SILENT: "false"
+      MS365_MCP_ORG_MODE: "false"
+      MS365_MCP_FORCE_WORK_SCOPES: "false"
+
+    # Restart policy
+    restart: unless-stopped
