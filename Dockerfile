@@ -45,10 +45,27 @@ ENV MS365_MCP_ORG_MODE="false"
 ENV MS365_MCP_FORCE_WORK_SCOPES="false"
 
 # =================================================================
-#  Run command
+#  Create entrypoint script using heredoc
 # =================================================================
-# Start server in Streamable HTTP mode using MCP_PORT
-#CMD ["sh", "-c", "ms-365-mcp-server --http $MCP_PORT"]
 
-# Start server in Streamable HTTP mode if MCP_PORT is set
-CMD ["sh", "-c", "if [ -z \"$MCP_PORT\" ]; then ms-365-mcp-server; else ms-365-mcp-server --http $MCP_PORT; fi"]
+RUN cat <<'EOF' > /entrypoint.sh
+#!/bin/sh
+set -e
+
+echo "Starting ms-365-mcp-server..."
+
+# If MCP_PORT is set → run in HTTP mode
+if [ -n "$MCP_PORT" ]; then
+  echo "Running in HTTP mode on port $MCP_PORT"
+  exec ms-365-mcp-server --http "$MCP_PORT"
+else
+  echo "Running in default mode"
+  exec ms-365-mcp-server
+fi
+EOF
+
+# Fix potential CRLF line endings and make script executable
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
+
+# Use entrypoint
+ENTRYPOINT ["/entrypoint.sh"]
